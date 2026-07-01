@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>WiFi Honeypot Dashboard</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2360a5fa'/%3E%3Ctext x='50' y='57' font-size='48' text-anchor='middle' fill='white' font-family='Arial'%3EH%3C/text%3E%3C/svg%3E" />
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="styles.css" />
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+</head>
+<body>
+<div class="layout">
+	<aside class="sidebar">
+		<div class="brand">Honeypot</div>
+		<nav>
+			<a href="#/login" class="nav-item">Login</a>
+			<a href="#/dashboard" class="nav-item">Dashboard</a>
+			<a href="#/devices" class="nav-item">Devices</a>
+			<a href="#/alerts" class="nav-item">Alerts</a>
+			<a href="#/map" class="nav-item">Map</a>
+			<a href="#/analytics" class="nav-item">Analytics</a>
+			<a href="#/settings" class="nav-item">Settings</a>
+			<a href="#/logout" class="nav-item">Logout</a>
+		</nav>
+	</aside>
+	<main class="content">
+		<header class="topbar">
+			
+			<!--<div class="topbar-right">
+				<div id="userBadge" class="user-badge hidden"></div>
+				<button id="logoutBtn" class="btn ghost hidden">Logout</button>
+			</div>-->
+		</header>
+
+		<section id="login" class="page hidden">
+			<h1>Login</h1>
+			<form id="loginForm">
+				<input type="text" id="username" placeholder="Username" required />
+				<input type="password" id="password" placeholder="Password" required />
+				<button type="submit">Sign in</button>
+				<div id="loginError" class="error"></div>
+			</form>
+		</section>
+		<section id="dashboard" class="page hidden">
+			<h1>Overview</h1>
+			<div class="cards">
+				<div class="card"><div class="label">Active Devices</div><div id="activeDevices" class="value">0</div></div>
+				<div class="card"><div class="label">Malicious Devices</div><div id="maliciousDevices" class="value">0</div></div>
+				<div class="card"><div class="label">Probes (1h)</div><div id="probesHour" class="value">0</div></div>
+				<div class="card"><div class="label">Probes (24h)</div><div id="probesDay" class="value">0</div></div>
+			</div>
+
+			<!-- Top vendors panel -->
+			<div class="card vendors-card">
+				<h3 class="vendor-header">Top Vendors</h3>
+				<ul id="vendorList" class="vendor-list">
+					<li class="small">Loading...</li>
+				</ul>
+				<div class="vendor-note">Click a vendor to filter devices</div>
+			</div>
+
+			<!-- Connected devices -->
+			<div class="card connected-card">
+				<h3 class="vendor-header">Connected Devices</h3>
+				<ul id="connectedList" class="vendor-list">
+					<li class="small">Loading...</li>
+				</ul>
+				<div class="vendor-note">Most recently seen devices (click to open)</div>
+			</div>
+			<h2>Recent Activity</h2>
+			<input id="activitySearch" placeholder="Search SSID or raw..." />
+			<div class="pager"><button id="actPrev">Prev</button><span id="actPage">1</span><button id="actNext">Next</button></div>
+			<table id="activityTable">
+				<thead><tr><th>Time</th><th>MAC</th><th>SSID</th><th>RSSI</th></tr></thead>
+				<tbody></tbody>
+			</table>
+		</section>
+		<section id="devices" class="page hidden">
+			<h1>Devices</h1>
+			<input id="devicesSearch" placeholder="Search MAC/vendor/status..." />
+			<div class="pager"><button id="devPrev">Prev</button><span id="devPage">1</span><button id="devNext">Next</button></div>
+			<table id="devicesTable">
+				<thead><tr><th>MAC</th><th>Vendor</th><th>Type</th><th>Status</th><th>Last Seen</th><th>Score</th></tr></thead>
+				<tbody></tbody>
+			</table>
+		</section>
+		<section id="deviceDetails" class="page hidden">
+			<h1 id="ddHeader">Device</h1>
+			<div id="ddMeta"></div>
+			<form id="geoForm"><input id="geoLat" placeholder="Latitude"/><input id="geoLon" placeholder="Longitude"/><button type="submit">Save Location</button></form>
+			<h2>Probes</h2>
+			<table id="ddProbes"><thead><tr><th>Time</th><th>SSID</th><th>RSSI</th></tr></thead><tbody></tbody></table>
+			<h2>Alerts</h2>
+			<table id="ddAlerts"><thead><tr><th>Time</th><th>Type</th><th>Severity</th><th>Message</th></tr></thead><tbody></tbody></table>
+		</section>
+		<section id="alerts" class="page hidden">
+			<h1>Alerts</h1>
+			<select id="alertsSeverity" aria-label="Filter alerts by severity">
+				<option value="">All</option>
+				<option value="red">Red</option>
+				<option value="yellow">Yellow</option>
+				<option value="low">Low</option>
+			</select>
+			<div class="pager"><button id="alPrev">Prev</button><span id="alPage">1</span><button id="alNext">Next</button></div>
+			<table id="alertsTable">
+				<thead><tr><th>Time</th><th>MAC</th><th>Type</th><th>Severity</th><th>Message</th></tr></thead>
+				<tbody></tbody>
+			</table>
+		</section>
+		<section id="map" class="page hidden">
+			<h1>Map</h1>
+			<button id="toggleHeat">Toggle Heatmap</button>
+			<div id="mapContainer"></div>
+		</section>
+		<section id="analytics" class="page hidden">
+			<h1>Analytics</h1>
+			<canvas id="probesChart"></canvas>
+			<canvas id="alertsChart"></canvas>
+			<canvas id="vendorsChart"></canvas>
+		</section>
+		<section id="settings" class="page hidden">
+			<h1>Settings</h1>
+			<form id="settingsForm">
+				<label>Yellow threshold <input type="number" step="0.01" id="setYellow"/></label>
+				<label>Red threshold <input type="number" step="0.01" id="setRed"/></label>
+				<label>Retrain interval (sec) <input type="number" id="setInterval"/></label>
+				<label>Contamination <input type="number" step="0.01" id="setCont"/></label>
+				<button type="submit">Save</button>
+			</form>
+		</section>
+	</main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
